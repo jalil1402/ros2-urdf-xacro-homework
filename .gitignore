@@ -1,0 +1,17 @@
+# colcon output
+build/
+install/
+log/
+
+# caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# editors and temporary files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+*.tmp

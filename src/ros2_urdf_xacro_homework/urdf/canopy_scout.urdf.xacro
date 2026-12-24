@@ -1,0 +1,302 @@
+<?xml version="1.0"?>
+<!--
+  Task 2: the same robot as canopy_scout.urdf, built from parameters and macros.
+  With the default values it expands to a model equivalent to the Task 1 file.
+
+  Example:  xacro canopy_scout.urdf.xacro forearm_length:=0.30 mast_height:=0.80
+-->
+<robot name="canopy_scout" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== Parameters that can be set from the command line ===== -->
+  <xacro:arg name="wheel_radius" default="0.09"/>
+  <xacro:arg name="mast_height" default="0.60"/>
+  <xacro:arg name="upper_arm_length" default="0.28"/>
+  <xacro:arg name="forearm_length" default="0.24"/>
+
+  <!-- ===== Dimensions [m] ===== -->
+  <xacro:property name="chassis_length" value="0.50"/>
+  <xacro:property name="chassis_width" value="0.34"/>
+  <xacro:property name="chassis_height" value="0.12"/>
+
+  <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
+  <xacro:property name="wheel_width" value="0.04"/>
+  <xacro:property name="wheel_gap" value="0.01"/>   <!-- between chassis and wheel -->
+  <xacro:property name="axle_drop" value="0.04"/>   <!-- axle below chassis centre -->
+  <xacro:property name="caster_x" value="0.19"/>
+
+  <xacro:property name="mast_x" value="-0.12"/>     <!-- also the axle position -->
+  <xacro:property name="mast_width" value="0.06"/>
+  <xacro:property name="mast_height" value="$(arg mast_height)"/>
+
+  <xacro:property name="carriage_width" value="0.12"/>
+  <xacro:property name="carriage_height" value="0.10"/>
+  <xacro:property name="lift_home" value="0.18"/>   <!-- lowest carriage height on the mast -->
+  <xacro:property name="lift_margin" value="0.02"/> <!-- kept free at the mast top -->
+
+  <xacro:property name="shoulder_radius" value="0.03"/>
+  <xacro:property name="shoulder_height" value="0.10"/>
+  <xacro:property name="arm_seat" value="0.02"/>    <!-- joint offset hiding gaps between shapes -->
+  <xacro:property name="upper_arm_length" value="$(arg upper_arm_length)"/>
+  <xacro:property name="upper_arm_width" value="0.04"/>
+  <xacro:property name="upper_arm_height" value="0.05"/>
+  <xacro:property name="elbow_radius" value="0.03"/>
+  <xacro:property name="forearm_length" value="$(arg forearm_length)"/>
+  <xacro:property name="forearm_radius" value="0.018"/>
+
+  <xacro:property name="tilt_head_radius" value="0.025"/>
+  <xacro:property name="tilt_head_width" value="0.06"/>
+  <xacro:property name="camera_offset" value="0.04"/>
+  <xacro:property name="camera_depth" value="0.04"/>
+  <xacro:property name="camera_width" value="0.10"/>
+  <xacro:property name="camera_height" value="0.04"/>
+  <xacro:property name="lens_radius" value="0.015"/>
+  <xacro:property name="lens_length" value="0.012"/>
+
+  <!-- ===== Masses [kg] ===== -->
+  <xacro:property name="chassis_mass" value="12.0"/>
+  <xacro:property name="wheel_mass" value="0.6"/>
+  <xacro:property name="caster_mass" value="0.2"/>
+  <xacro:property name="mast_mass" value="1.8"/>
+  <xacro:property name="carriage_mass" value="0.8"/>
+  <xacro:property name="shoulder_mass" value="0.5"/>
+  <xacro:property name="upper_arm_mass" value="0.6"/>
+  <xacro:property name="elbow_mass" value="0.3"/>
+  <xacro:property name="forearm_mass" value="0.3"/>
+  <xacro:property name="tilt_head_mass" value="0.15"/>
+  <xacro:property name="camera_mass" value="0.10"/>
+  <xacro:property name="lens_mass" value="0.02"/>
+
+  <!-- ===== Derived values ===== -->
+  <xacro:property name="base_height" value="${wheel_radius + axle_drop}"/>
+  <!-- The caster fills the space between the floor and the chassis. -->
+  <xacro:property name="caster_radius" value="${(base_height - chassis_height/2) / 2}"/>
+  <xacro:property name="lift_travel"
+                  value="${mast_height - lift_home - carriage_height/2 - lift_margin}"/>
+
+  <!-- ===== Materials ===== -->
+  <material name="leaf_green">
+    <color rgba="0.20 0.55 0.25 1.0"/>
+  </material>
+  <material name="rubber_black">
+    <color rgba="0.10 0.10 0.10 1.0"/>
+  </material>
+  <material name="aluminium_grey">
+    <color rgba="0.70 0.72 0.75 1.0"/>
+  </material>
+  <material name="signal_orange">
+    <color rgba="0.95 0.45 0.10 1.0"/>
+  </material>
+  <material name="sensor_blue">
+    <color rgba="0.10 0.30 0.75 1.0"/>
+  </material>
+
+  <!-- ===== Inertia of uniform solids about their centre of mass ===== -->
+  <xacro:macro name="box_inertial" params="mass x y z xyz:='0 0 0' rpy:='0 0 0'">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass/12 * (y**2 + z**2)}" ixy="0" ixz="0"
+               iyy="${mass/12 * (x**2 + z**2)}" iyz="0"
+               izz="${mass/12 * (x**2 + y**2)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Cylinder axis along local z; rpy rotates the tensor with the shape. -->
+  <xacro:macro name="cylinder_inertial" params="mass radius length xyz:='0 0 0' rpy:='0 0 0'">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass/12 * (3*radius**2 + length**2)}" ixy="0" ixz="0"
+               iyy="${mass/12 * (3*radius**2 + length**2)}" iyz="0"
+               izz="${mass/2 * radius**2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertial" params="mass radius">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${2/5 * mass * radius**2}" ixy="0" ixz="0"
+               iyy="${2/5 * mass * radius**2}" iyz="0"
+               izz="${2/5 * mass * radius**2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ===== Links made of one primitive ===== -->
+  <!-- Visual, collision and inertial share the same dimensions and origin. -->
+  <xacro:macro name="box_link" params="name mass x y z material xyz:='0 0 0'">
+    <link name="${name}">
+      <visual>
+        <origin xyz="${xyz}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${x} ${y} ${z}"/>
+        </geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <origin xyz="${xyz}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${x} ${y} ${z}"/>
+        </geometry>
+      </collision>
+      <xacro:box_inertial mass="${mass}" x="${x}" y="${y}" z="${z}" xyz="${xyz}"/>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_link" params="name mass radius length material xyz:='0 0 0' rpy:='0 0 0'">
+    <link name="${name}">
+      <visual>
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <geometry>
+          <cylinder radius="${radius}" length="${length}"/>
+        </geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <geometry>
+          <cylinder radius="${radius}" length="${length}"/>
+        </geometry>
+      </collision>
+      <xacro:cylinder_inertial mass="${mass}" radius="${radius}" length="${length}"
+                               xyz="${xyz}" rpy="${rpy}"/>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_link" params="name mass radius material">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <sphere radius="${radius}"/>
+        </geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <geometry>
+          <sphere radius="${radius}"/>
+        </geometry>
+      </collision>
+      <xacro:sphere_inertial mass="${mass}" radius="${radius}"/>
+    </link>
+  </xacro:macro>
+
+  <!-- ===== Joints ===== -->
+  <xacro:macro name="fixed_joint" params="name parent child xyz rpy:='0 0 0'">
+    <joint name="${name}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- All three arm joints are revolute with a symmetric 90 deg range. -->
+  <xacro:macro name="arm_joint" params="name parent child xyz axis effort velocity">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${-pi/2}" upper="${pi/2}" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- One driven wheel with its joint. reflect is +1 on the left, -1 on the right. -->
+  <xacro:macro name="drive_wheel" params="side reflect">
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel_link"/>
+      <origin xyz="${mast_x} ${reflect * (chassis_width/2 + wheel_gap + wheel_width/2)} ${-axle_drop}"
+              rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="5.0" velocity="10.0"/>
+    </joint>
+
+    <!-- A URDF cylinder is along z; a 90 deg roll lays it along the y axle. -->
+    <xacro:cylinder_link name="${side}_wheel_link" mass="${wheel_mass}" material="rubber_black"
+                         radius="${wheel_radius}" length="${wheel_width}" rpy="${pi/2} 0 0"/>
+  </xacro:macro>
+
+  <!-- ===== Mobile base ===== -->
+  <link name="base_footprint"/>
+
+  <xacro:fixed_joint name="base_joint" parent="base_footprint" child="base_link"
+                     xyz="0 0 ${base_height}"/>
+  <xacro:box_link name="base_link" mass="${chassis_mass}" material="leaf_green"
+                  x="${chassis_length}" y="${chassis_width}" z="${chassis_height}"/>
+
+  <xacro:drive_wheel side="left" reflect="1"/>
+  <xacro:drive_wheel side="right" reflect="-1"/>
+
+  <xacro:fixed_joint name="caster_joint" parent="base_link" child="caster_link"
+                     xyz="${caster_x} 0 ${-(chassis_height/2 + caster_radius)}"/>
+  <xacro:sphere_link name="caster_link" mass="${caster_mass}" radius="${caster_radius}"
+                     material="aluminium_grey"/>
+
+  <!-- ===== Mast and lift ===== -->
+  <xacro:fixed_joint name="mast_joint" parent="base_link" child="mast_link"
+                     xyz="${mast_x} 0 ${chassis_height/2}"/>
+  <xacro:box_link name="mast_link" mass="${mast_mass}" material="aluminium_grey"
+                  x="${mast_width}" y="${mast_width}" z="${mast_height}"
+                  xyz="0 0 ${mast_height/2}"/>
+
+  <!-- The travel follows the mast height, so the carriage never leaves the mast. -->
+  <joint name="lift_joint" type="prismatic">
+    <parent link="mast_link"/>
+    <child link="carriage_link"/>
+    <origin xyz="0 0 ${lift_home}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="0.0" upper="${lift_travel}" effort="80.0" velocity="0.10"/>
+  </joint>
+  <xacro:box_link name="carriage_link" mass="${carriage_mass}" material="signal_orange"
+                  x="${carriage_width}" y="${carriage_width}" z="${carriage_height}"/>
+
+  <!-- ===== Arm ===== -->
+  <xacro:arm_joint name="shoulder_joint" parent="carriage_link" child="shoulder_link"
+                   xyz="${carriage_width/2 + shoulder_radius} 0 0" axis="0 0 1"
+                   effort="8.0" velocity="1.0"/>
+  <xacro:cylinder_link name="shoulder_link" mass="${shoulder_mass}" material="sensor_blue"
+                       radius="${shoulder_radius}" length="${shoulder_height}"/>
+
+  <xacro:fixed_joint name="upper_arm_joint" parent="shoulder_link" child="upper_arm_link"
+                     xyz="${arm_seat} 0 0"/>
+  <xacro:box_link name="upper_arm_link" mass="${upper_arm_mass}" material="aluminium_grey"
+                  x="${upper_arm_length}" y="${upper_arm_width}" z="${upper_arm_height}"
+                  xyz="${upper_arm_length/2} 0 0"/>
+
+  <xacro:fixed_joint name="elbow_mount_joint" parent="upper_arm_link" child="elbow_link"
+                     xyz="${upper_arm_length + arm_seat} 0 0"/>
+  <xacro:sphere_link name="elbow_link" mass="${elbow_mass}" radius="${elbow_radius}"
+                     material="signal_orange"/>
+
+  <!-- Pitch about +y: positive lowers the forearm, negative raises it. -->
+  <xacro:arm_joint name="elbow_joint" parent="elbow_link" child="forearm_link"
+                   xyz="0 0 0" axis="0 1 0" effort="6.0" velocity="1.0"/>
+  <xacro:cylinder_link name="forearm_link" mass="${forearm_mass}" material="leaf_green"
+                       radius="${forearm_radius}" length="${forearm_length}"
+                       xyz="${forearm_length/2} 0 0" rpy="0 ${pi/2} 0"/>
+
+  <!-- ===== Camera head ===== -->
+  <xacro:arm_joint name="camera_tilt_joint" parent="forearm_link" child="tilt_head_link"
+                   xyz="${forearm_length + arm_seat} 0 0" axis="0 1 0"
+                   effort="1.5" velocity="2.0"/>
+  <xacro:cylinder_link name="tilt_head_link" mass="${tilt_head_mass}" material="aluminium_grey"
+                       radius="${tilt_head_radius}" length="${tilt_head_width}"
+                       rpy="${pi/2} 0 0"/>
+
+  <xacro:fixed_joint name="camera_joint" parent="tilt_head_link" child="camera_link"
+                     xyz="${camera_offset} 0 0"/>
+  <xacro:box_link name="camera_link" mass="${camera_mass}" material="sensor_blue"
+                  x="${camera_depth}" y="${camera_width}" z="${camera_height}"/>
+
+  <!-- Separate link: RViz draws all primitives of one link in one colour. -->
+  <xacro:fixed_joint name="camera_lens_joint" parent="camera_link" child="camera_lens_link"
+                     xyz="${camera_depth/2 + lens_length/2} 0 0"/>
+  <xacro:cylinder_link name="camera_lens_link" mass="${lens_mass}" material="rubber_black"
+                       radius="${lens_radius}" length="${lens_length}" rpy="0 ${pi/2} 0"/>
+
+  <!-- Optical frame (REP 103): z along the view direction, x right, y down.
+       Its origin is on the front face of the lens. -->
+  <xacro:fixed_joint name="camera_optical_joint" parent="camera_link" child="camera_optical_frame"
+                     xyz="${camera_depth/2 + lens_length} 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  <link name="camera_optical_frame"/>
+
+</robot>

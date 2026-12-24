@@ -1,0 +1,122 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 0.25
+      Plane Cell Count: 12
+      Color: 160; 160; 164
+      Alpha: 0.5
+      Value: true
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Depth: 5
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Alpha: 0.8
+      Visual Enabled: true
+      Collision Enabled: false
+      Value: true
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Axes: true
+      Show Arrows: false
+      Show Names: true
+      Marker Scale: 0.35
+      Frame Timeout: 15
+      Frames:
+        All Enabled: false
+        base:
+          Value: false
+        fer_link0:
+          Value: true
+        fer_link1:
+          Value: false
+        fer_link2:
+          Value: true
+        fer_link3:
+          Value: true
+        fer_link4:
+          Value: true
+        fer_link5:
+          Value: true
+        fer_link6:
+          Value: true
+        fer_link7:
+          Value: true
+        fer_link8:
+          Value: true
+        fer_hand:
+          Value: false
+        fer_hand_tcp:
+          Value: true
+        fer_leftfinger:
+          Value: false
+        fer_rightfinger:
+          Value: false
+        fer_link0_accelerometer_top:
+          Value: false
+        fer_link0_accelerometer_bottom:
+          Value: false
+        fer_link1_accelerometer_top:
+          Value: false
+        fer_link1_accelerometer_bottom:
+          Value: false
+        fer_link2_accelerometer_top:
+          Value: false
+        fer_link2_accelerometer_bottom:
+          Value: false
+        fer_link3_accelerometer_top:
+          Value: false
+        fer_link3_accelerometer_bottom:
+          Value: false
+        fer_link4_accelerometer_top:
+          Value: false
+        fer_link4_accelerometer_bottom:
+          Value: false
+        fer_link5_accelerometer_top:
+          Value: false
+        fer_link5_accelerometer_bottom:
+          Value: false
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: base
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/FocusCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 2.0
+      Focal Point:
+        X: 0.2
+        Y: 0
+        Z: 0.45
+      Pitch: 0.35
+      Yaw: -1.0
+      Target Frame: <Fixed Frame>
+      Value: Orbit (rviz)
+    Saved: ~
+Window Geometry:
+  Displays:
+    collapsed: false
+  Height: 900
+  Width: 1400
+  X: 260
+  Y: 0
